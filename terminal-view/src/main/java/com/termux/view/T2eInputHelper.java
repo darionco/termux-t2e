@@ -29,8 +29,11 @@ final class T2eInputHelper {
     private boolean mTouchActive;
     private float mTouchStartX;
     private float mTouchStartY;
-    private float mTouchLastY;
-    private float mScrollRemainder;
+    private float mActiveOriginY;
+    private float mCenterX;
+    private float mCenterY;
+    private float mLastSynthY;
+    private long mSynthDownTime;
 
     static boolean isTitanTouchPad(MotionEvent event) {
         if (event == null) return false;
@@ -68,15 +71,27 @@ final class T2eInputHelper {
         mLeftShiftDown = false;
     }
 
+    private void dispatchSynthTouch(TerminalView view, int action, long eventTime, float x, float y) {
+        MotionEvent synth = MotionEvent.obtain(mSynthDownTime, eventTime, action, x, y, 0);
+        try {
+            view.mGestureRecognizer.onTouchEvent(synth);
+        } finally {
+            synth.recycle();
+        }
+    }
+
     boolean handleTouchPadEvent(TerminalView view, MotionEvent event) {
         final int action = event.getActionMasked();
         final long now = SystemClock.uptimeMillis();
+        final long eventTime = event.getEventTime();
         final boolean inTypingCooldown = mLastKeyEventMs > 0 && (now - mLastKeyEventMs) < TYPING_COOLDOWN_MS;
 
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (mTouchActive) {
+                dispatchSynthTouch(view, action, eventTime, mCenterX, mLastSynthY);
+            }
             mTouchPending = false;
             mTouchActive = false;
-            mScrollRemainder = 0f;
             return true;
         }
 
@@ -85,7 +100,6 @@ final class T2eInputHelper {
 
         if (action == MotionEvent.ACTION_DOWN) {
             mTouchActive = false;
-            mScrollRemainder = 0f;
             if (!inTypingCooldown) {
                 mTouchStartX = x;
                 mTouchStartY = y;
@@ -122,24 +136,26 @@ final class T2eInputHelper {
                 } else if (ady >= SCROLL_THRESHOLD_PX && ady >= adx) {
                     mTouchPending = false;
                     mTouchActive = true;
-                    mTouchLastY = y;
-                    mScrollRemainder = 0f;
+                    mActiveOriginY = y;
+                    mCenterX = view.getWidth() > 0 ? view.getWidth() * 0.5f : 540f;
+                    mCenterY = view.getHeight() > 0 ? view.getHeight() * 0.5f : 600f;
+                    mSynthDownTime = eventTime;
+                    float nudgeY = dy > 0 ? 48f : -48f;
+                    mLastSynthY = mCenterY;
+
+                    dispatchSynthTouch(view, MotionEvent.ACTION_DOWN, eventTime, mCenterX, mCenterY - nudgeY);
+                    dispatchSynthTouch(view, MotionEvent.ACTION_MOVE, eventTime, mCenterX, mCenterY);
                 }
                 return true;
             }
 
-            if (mTouchActive && view.mEmulator != null && view.mRenderer != null) {
-                float distanceY = (mTouchLastY - y) * SCROLL_GAIN;
-                mTouchLastY = y;
-                distanceY += mScrollRemainder;
-                int lineSpacing = view.mRenderer.mFontLineSpacing;
-                if (lineSpacing > 0) {
-                    int deltaRows = (int) (distanceY / lineSpacing);
-                    mScrollRemainder = distanceY - deltaRows * lineSpacing;
-                    if (deltaRows != 0) {
-                        view.doScroll(event, deltaRows);
-                    }
-                }
+            if (mTouchActive) {
+                float viewH = view.getHeight() > 0 ? view.getHeight() : 1200f;
+                float sy = mCenterY + (y - mActiveOriginY) * SCROLL_GAIN;
+                if (sy < 50f) sy = 50f;
+                if (sy > viewH - 50f) sy = viewH - 50f;
+                mLastSynthY = sy;
+                dispatchSynthTouch(view, MotionEvent.ACTION_MOVE, eventTime, mCenterX, sy);
             }
         }
 
