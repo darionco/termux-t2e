@@ -36,7 +36,7 @@ jobs:
           ls -lh ./app/build/outputs/apk/debug/
 
       - name: Upload arm64-v8a APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: termux-t2e-arm64-v8a
           path: ./app/build/outputs/apk/debug/*_arm64-v8a.apk
