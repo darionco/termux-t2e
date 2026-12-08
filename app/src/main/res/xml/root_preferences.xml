@@ -1,6 +1,12 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Preference
+        app:key="t2e_settings"
+        app:title="Titan 2 Elite (T2E)"
+        app:summary="Keyboard profiles, key remapping, virtual keys, TouchPad scroll &amp; power"
+        app:persistent="false"/>
+
+    <Preference
         app:key="termux"
         app:title="@string/termux_preferences_title"
         app:summary="@string/termux_preferences_summary"

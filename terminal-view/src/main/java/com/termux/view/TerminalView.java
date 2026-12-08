@@ -607,8 +607,8 @@ public final class TerminalView extends View {
     @TargetApi(23)
     public boolean onTouchEvent(MotionEvent event) {
         if (mEmulator == null) return true;
-        if (T2eInputHelper.isTitanTouchPad(event)) {
-            return mT2eInput.handleTouchPadEvent(this, event);
+        if (T2eInputHelper.isTitanTouchPad(event) && mT2eInput.handleTouchPadEvent(this, event)) {
+            return true;
         }
         final int action = event.getAction();
 
@@ -786,7 +786,7 @@ public final class TerminalView extends View {
 
         final int metaState = event.getMetaState();
         final boolean controlDown = event.isCtrlPressed() || mClient.readControlKey() || mT2eInput.isCtrlDown();
-        final boolean shiftDown = event.isShiftPressed() || mClient.readShiftKey() || mT2eInput.isLeftShiftDown();
+        final boolean shiftDown = event.isShiftPressed() || mClient.readShiftKey() || mT2eInput.isShiftDown();
         final boolean titanAltDown = mT2eInput.isAltDown();
 
         if (mT2eInput.handleKeyDown(this, keyCode, event, controlDown, shiftDown)) {
@@ -977,7 +977,7 @@ public final class TerminalView extends View {
         // to exit the activity.
         if (mEmulator == null && keyCode != KeyEvent.KEYCODE_BACK) return true;
 
-        if (mT2eInput.handleKeyUp(event)) {
+        if (mT2eInput.handleKeyUp(this, event)) {
             return true;
         }
 

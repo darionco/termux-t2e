@@ -103,6 +103,12 @@
             android:theme="@style/Theme.TermuxApp.DayNight.NoActionBar" />
 
         <activity
+            android:name=".app.activities.T2eSettingsActivity"
+            android:exported="false"
+            android:label="Titan 2 Elite (T2E)"
+            android:parentActivityName=".app.activities.SettingsActivity" />
+
+        <activity
             android:name=".shared.activities.ReportActivity"
             android:theme="@style/Theme.MarkdownViewActivity.DayNight"
             android:documentLaunchMode="intoExisting" />
@@ -196,6 +202,17 @@
         <service
             android:name=".app.TermuxService"
             android:exported="false" />
+
+        <service
+            android:name=".app.TermuxAwakeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_t2e_power"
+            android:label="Termux Awake"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".app.RunCommandService"

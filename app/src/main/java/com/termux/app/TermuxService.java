@@ -48,6 +48,7 @@ import com.termux.shared.shell.command.ExecutionCommand.ShellCreateMode;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
+import com.termux.view.T2eConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -101,6 +102,11 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     /** The wake lock and wifi lock are always acquired and released together. */
     private PowerManager.WakeLock mWakeLock;
     private WifiManager.WifiLock mWifiLock;
+    private static volatile boolean sWakeLockHeld = false;
+
+    public static boolean isWakeLockHeld() {
+        return sWakeLockHeld;
+    }
 
     /** If the user has executed the {@link TERMUX_SERVICE#ACTION_STOP_SERVICE} intent. */
     boolean mWantsToStop = false;
@@ -118,6 +124,10 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         mShellManager = TermuxShellManager.getShellManager();
 
         runStartForeground();
+
+        if (T2eConfig.load(this).autoWakeLock) {
+            actionAcquireWakeLock();
+        }
 
         SystemEventReceiver.registerPackageUpdateEvents(this);
     }
@@ -318,6 +328,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         mWifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, TermuxConstants.TERMUX_APP_NAME.toLowerCase());
         mWifiLock.acquire();
+        sWakeLockHeld = true;
 
         if (!PermissionUtils.checkIfBatteryOptimizationsDisabled(this)) {
             PermissionUtils.requestDisableBatteryOptimizations(this);
@@ -347,6 +358,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
             mWifiLock.release();
             mWifiLock = null;
         }
+        sWakeLockHeld = false;
 
         if (updateNotification)
             updateNotification();

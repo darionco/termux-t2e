@@ -1,6 +1,7 @@
 package com.termux.app.activities;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Environment;
 
@@ -59,6 +60,14 @@ public class SettingsActivity extends AppCompatActivity {
             if (context == null) return;
 
             setPreferencesFromResource(R.xml.root_preferences, rootKey);
+
+            Preference t2ePref = findPreference("t2e_settings");
+            if (t2ePref != null) {
+                t2ePref.setOnPreferenceClickListener(p -> {
+                    startActivity(new Intent(context, T2eSettingsActivity.class));
+                    return true;
+                });
+            }
 
             new Thread() {
                 @Override
