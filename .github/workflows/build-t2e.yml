@@ -1,0 +1,42 @@
+name: Build termux-t2e
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Build arm64-v8a debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_VERSION_NAME="$(grep -m 1 -E '\s+versionName "([^"]+)"$' ./app/build.gradle | sed -r 's/\s+versionName "([^"]+)"$/\1/')"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          export TERMUX_APP_VERSION_NAME="${CURRENT_VERSION_NAME}+t2e.${SHORT_SHA}"
+          export TERMUX_APK_VERSION_TAG="v${CURRENT_VERSION_NAME}+t2e.${SHORT_SHA}-apt-android-7-debug"
+          export TERMUX_PACKAGE_VARIANT="apt-android-7"
+
+          ./gradlew :app:assembleDebug
+
+          ls -lh ./app/build/outputs/apk/debug/
+
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-t2e-arm64-v8a
+          path: ./app/build/outputs/apk/debug/*_arm64-v8a.apk
