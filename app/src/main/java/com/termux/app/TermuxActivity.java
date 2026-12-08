@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.graphics.Rect;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -56,6 +58,7 @@ import com.termux.shared.theme.NightMode;
 import com.termux.shared.view.ViewUtils;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
+import com.termux.view.T2eConfig;
 import com.termux.view.TerminalView;
 import com.termux.view.TerminalViewClient;
 
@@ -66,6 +69,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 /**
  * A terminal emulator activity.
@@ -251,6 +255,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         setToggleKeyboardView();
 
+        configureLeftEdgeGestureExclusion();
+
         registerForContextMenu(mTerminalView);
 
         FileReceiverActivity.updateFileReceiverActivityComponentsState(this);
@@ -308,6 +314,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         Logger.logVerbose(LOG_TAG, "onResume");
 
         if (mIsInvalidState) return;
+
+        if (T2eConfig.consumeNeedsUiReload()) {
+            reloadActivityStyling(true);
+            return;
+        }
 
         if (mTermuxTerminalSessionActivityClient != null)
             mTermuxTerminalSessionActivityClient.onResume();
@@ -597,6 +608,24 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
 
+
+    private void configureLeftEdgeGestureExclusion() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        DrawerLayout drawer = getDrawer();
+        if (drawer == null) return;
+        drawer.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int h = bottom - top;
+            if (h <= 0) return;
+            float density = getResources().getDisplayMetrics().density;
+            int exclWidth = Math.round(64f * density);
+            int maxExclHeight = Math.round(200f * density);
+            int bandHeight = Math.min(h, maxExclHeight);
+            int bandTop = (h - bandHeight) / 2;
+            v.setSystemGestureExclusionRects(Collections.singletonList(
+                new Rect(0, bandTop, exclWidth, bandTop + bandHeight)
+            ));
+        });
+    }
 
     @SuppressLint("RtlHardcoded")
     @Override

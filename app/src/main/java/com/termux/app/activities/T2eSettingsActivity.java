@@ -266,6 +266,7 @@ public final class T2eSettingsActivity extends AppCompatActivity {
                 TermuxAppSharedPreferences prefs = TermuxAppSharedPreferences.build(this);
                 if (prefs != null) {
                     prefs.setShowTerminalToolbar(checked);
+                    T2eConfig.markNeedsUiReload();
                     TermuxActivity.updateTermuxActivityStyling(this, true);
                 }
             }
@@ -572,12 +573,14 @@ public final class T2eSettingsActivity extends AppCompatActivity {
                 if (which == EXTRA_KEY_PRESET_VALUES.length - 1) {
                     if (prefs != null) prefs.setShowTerminalToolbar(false);
                     mShowToolbarSwitch.setChecked(false);
+                    T2eConfig.markNeedsUiReload();
                     TermuxActivity.updateTermuxActivityStyling(this, true);
                     Toast.makeText(this, "Virtual keys bar hidden", Toast.LENGTH_SHORT).show();
                 } else {
                     writeExtraKeysProperty(EXTRA_KEY_PRESET_VALUES[which]);
                     if (prefs != null) prefs.setShowTerminalToolbar(true);
                     mShowToolbarSwitch.setChecked(true);
+                    T2eConfig.markNeedsUiReload();
                     TermuxActivity.updateTermuxActivityStyling(this, true);
                     Toast.makeText(this, "Virtual keys preset applied", Toast.LENGTH_SHORT).show();
                 }
@@ -602,6 +605,7 @@ public final class T2eSettingsActivity extends AppCompatActivity {
                 TermuxAppSharedPreferences prefs = TermuxAppSharedPreferences.build(this);
                 if (prefs != null) prefs.setShowTerminalToolbar(!value.isEmpty());
                 mShowToolbarSwitch.setChecked(!value.isEmpty());
+                T2eConfig.markNeedsUiReload();
                 TermuxActivity.updateTermuxActivityStyling(this, true);
                 Toast.makeText(this, "Custom virtual keys applied", Toast.LENGTH_SHORT).show();
             })

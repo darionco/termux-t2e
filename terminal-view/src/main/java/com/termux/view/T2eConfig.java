@@ -186,6 +186,7 @@ public final class T2eConfig {
     public final LinkedHashMap<String, KeyProfile> profiles = new LinkedHashMap<>();
 
     private static volatile long sVersion = 1L;
+    private static volatile boolean sNeedsUiReload = false;
 
     public static long getVersion() {
         return sVersion;
@@ -193,6 +194,16 @@ public final class T2eConfig {
 
     public static void bumpVersion() {
         sVersion++;
+    }
+
+    public static void markNeedsUiReload() {
+        sNeedsUiReload = true;
+    }
+
+    public static boolean consumeNeedsUiReload() {
+        boolean needed = sNeedsUiReload;
+        sNeedsUiReload = false;
+        return needed;
     }
 
     public static T2eConfig load(Context context) {
